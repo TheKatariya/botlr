@@ -1,7 +1,7 @@
 #!/bin/bash
-# Pull-based auto deploy. A systemd timer runs this on the VM every 2 minutes (see install-autodeploy.sh).
-# If origin/main has moved, it checks out the new commit, rebuilds the container and checks /healthz.
-# Pulling instead of a GitHub runner means nothing reaches into the VM, and no repo secrets are needed.
+# Run on the server after pushing to GitHub: if origin/main has new commits, check them out,
+# rebuild the container and wait for /healthz. Does nothing if the server is already up to date.
+# From another machine: ssh <server> '~/botlr/deploy/update.sh'
 set -euo pipefail
 
 main() {
