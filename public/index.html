@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF6F1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Botlr">
+<title>Botlr</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="app">
+  <!-- List screens: Home, Projects, Bots, Activity -->
+  <section id="lists" class="screen">
+    <div class="scroll">
+      <header class="top">
+        <div class="hello">
+          <div class="me" id="meInitials" aria-hidden="true">·</div>
+          <div><span class="muted small" id="greeting">Hello</span><strong id="ownerName"></strong></div>
+          <span class="brand">botlr</span>
+        </div>
+        <h1 id="heading">What’s waiting on you?</h1>
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <span class="sr">Search</span>
+          <input id="search" type="search" placeholder="Search projects, bots, notes" autocomplete="off">
+        </label>
+      </header>
+      <div id="list"></div>
+    </div>
+    <nav class="tabs" aria-label="Main">
+      <a href="#/" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/></svg>Home</a>
+      <a href="#/projects" data-tab="projects"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Projects</a>
+      <div class="fab-slot"><button class="fab" id="newBtn" aria-label="New project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+      <a href="#/bots" data-tab="bots"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 14h.01M15 14h.01"/></svg>Bots</a>
+      <a href="#/activity" data-tab="activity"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Activity</a>
+    </nav>
+  </section>
+
+  <!-- One project's thread -->
+  <section id="detail" class="screen" hidden>
+    <header class="dhead">
+      <a href="#/projects" class="round" id="backBtn" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+      <div class="dtitle"><h1 id="dTitle"></h1><div class="chips" id="dBots"></div></div>
+      <button class="round" id="menuBtn" aria-label="Project options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+    </header>
+    <div id="banner" class="banner"></div>
+    <div class="scroll" id="thread"></div>
+    <form class="composer" id="composer">
+      <div class="mention-row" id="mentionRow"></div>
+      <div class="row">
+        <textarea id="note" rows="1" placeholder="Add a note · @ to assign a bot" aria-label="Add a note"></textarea>
+        <button class="send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </form>
+  </section>
+
+  <!-- New project sheet -->
+  <div class="sheet-wrap" id="newSheet" hidden>
+    <form class="sheet" id="newForm">
+      <div class="sheet-head"><h2>New project</h2><button type="button" class="round" data-close aria-label="Close">×</button></div>
+      <label>Title<input name="title" required maxlength="140" placeholder="e.g. Garage shelving plan"></label>
+      <label>First note<textarea name="note" required rows="3" maxlength="4000" placeholder="@Grok price out 3 options under $500"></textarea></label>
+      <div class="mention-row" id="newMentions"></div>
+      <button class="primary">Create</button>
+    </form>
+  </div>
+
+  <!-- Project options sheet -->
+  <div class="sheet-wrap" id="menuSheet" hidden>
+    <form class="sheet" id="menuForm">
+      <div class="sheet-head"><h2>Project</h2><button type="button" class="round" data-close aria-label="Close">×</button></div>
+      <label>Title<input name="title" required maxlength="140"></label>
+      <button class="primary">Save title</button>
+      <button type="button" class="option" id="toggleDone">Mark done</button>
+      <button type="button" class="option danger" id="deleteBtn">Delete project</button>
+    </form>
+  </div>
+
+  <!-- Bot options sheet -->
+  <div class="sheet-wrap" id="botSheet" hidden>
+    <form class="sheet" id="botForm">
+      <div class="sheet-head"><h2 id="botSheetTitle">Bot</h2><button type="button" class="round" data-close aria-label="Close">×</button></div>
+      <label>Name<input name="name" required maxlength="40"></label>
+      <button class="primary">Save name</button>
+      <label>Same bot as…<select name="into"><option value="">Choose a bot to merge into</option></select></label>
+      <button type="button" class="option" id="mergeBtn">Merge into that bot</button>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+</div>
+<script src="/app.js" type="module"></script>
+</body>
+</html>

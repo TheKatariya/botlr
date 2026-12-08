@@ -1,0 +1,18 @@
+{
+  "name": "botlr",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A small board for tracking what your AI bots are working on, and whose turn it is.",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "BOTLR_DB=./data/botlr.db node --watch src/server.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}
