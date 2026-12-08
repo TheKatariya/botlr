@@ -45,7 +45,7 @@ const chip = (b) => `<span class="chip" style="background:${b.color}">${esc(b.na
 function projectCard(p) {
   const last = p.last ? `<span class="last"><b>${esc(p.last.author.name)}:</b> ${esc(p.last.body)}</span>` : '';
   return `<a class="card" href="#/p/${p.id}">
-    <div class="row"><span class="title">${esc(p.title)}</span><span class="pill ${p.turn}">${esc(turnLabel(p))}</span></div>
+    <div class="row"><span class="title"><span class="num">#${p.id}</span> ${esc(p.title)}</span><span class="pill ${p.turn}">${esc(turnLabel(p))}</span></div>
     ${last}
     <div class="meta">${p.bots.map(chip).join('')}<span class="ago">${ago(p.updatedAt)}</span></div>
   </a>`;
@@ -56,7 +56,7 @@ const BOT_STATE = { working: ['bot', 'Working'], waiting: ['you', 'Waiting on yo
 function botCard(b) {
   const [cls, label] = BOT_STATE[b.state];
   const inset = b.project ? `<div class="inset">
-      <b>${esc(b.project.title)}</b>
+      <b><span class="num">#${b.project.id}</span> ${esc(b.project.title)}</b>
       ${b.asked ? `<span><span class="muted">${b.asked.author.type === 'you' ? 'You asked' : esc(b.asked.author.name) + ' asked'}:</span> ${esc(b.asked.body)}</span>` : ''}
       ${b.reply ? `<span><span class="muted">Last reply:</span> ${esc(b.reply.body)}</span>` : ''}
       ${b.more > 0 ? `<span class="muted small">+ ${b.more} more open project${b.more > 1 ? 's' : ''}</span>` : ''}
@@ -126,7 +126,7 @@ function renderList() {
     const a = S.activity || [];
     html += a.length ? a.map((e) => `<a class="feed" href="#/p/${e.projectId}" style="text-decoration:none;color:inherit">
       ${avatar(e, 'sm')}
-      <div class="body"><span><b style="color:var(--ink)">${esc(e.author.name)}</b> in ${esc(e.projectTitle)} · ${ago(e.createdAt)}</span><span>${esc(e.body)}</span></div>
+      <div class="body"><span><b style="color:var(--ink)">${esc(e.author.name)}</b> in <span class="num">#${e.projectId}</span> ${esc(e.projectTitle)} · ${ago(e.createdAt)}</span><span>${esc(e.body)}</span></div>
     </a>`).join('') : '<p class="empty">No activity yet.</p>';
   }
   $('#list').innerHTML = html;
@@ -135,6 +135,7 @@ function renderList() {
 function renderThread() {
   const t = S.thread;
   if (!t) return;
+  $('#dNum').textContent = '#' + t.id;
   $('#dTitle').textContent = t.title;
   $('#dBots').innerHTML = t.bots.map(chip).join('');
   const lastBot = [...t.entries].reverse().find((e) => e.author.type === 'bot');

@@ -50,7 +50,16 @@ export class Store {
         closed_by_entry INTEGER REFERENCES entries(id) ON DELETE SET NULL
       );
       CREATE INDEX IF NOT EXISTS assignments_open ON assignments(status, bot_id);
+      CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
     `);
+    // Project numbers (#12) are shown to the user and quoted in chats, so a deleted project's number is never reused.
+    this.db.prepare(`INSERT OR IGNORE INTO meta (key, value) SELECT 'last_project_id', COALESCE(MAX(id), 0) FROM projects`).run();
+  }
+
+  _nextProjectId() {
+    const last = this.db.prepare(`SELECT MAX(value, (SELECT COALESCE(MAX(id), 0) FROM projects)) AS n FROM meta WHERE key = 'last_project_id'`).get().n;
+    this.db.prepare(`UPDATE meta SET value = ? WHERE key = 'last_project_id'`).run(last + 1);
+    return last + 1;
   }
 
   tx(fn) {
@@ -126,15 +135,15 @@ export class Store {
     if (!clean(body, 4000)) throw new Error('A first note is required.');
     return this.tx(() => {
       const ts = now();
-      const info = this.db.prepare('INSERT INTO projects (title, created_at, updated_at) VALUES (?, ?, ?)').run(t, ts, ts);
-      const projectId = Number(info.lastInsertRowid);
+      const projectId = this._nextProjectId();
+      this.db.prepare('INSERT INTO projects (id, title, created_at, updated_at) VALUES (?, ?, ?, ?)').run(projectId, t, ts, ts);
       const entry = this._addEntry(projectId, { body, link, kind: 'note', botName, platform, assignTo });
       return { project: this.project(projectId), entry };
     });
   }
 
   addEntry(projectId, opts) {
-    if (!this.project(projectId)) throw new Error(`No project with id ${projectId}.`);
+    if (!this.project(projectId)) throw new Error(`No project #${projectId}.`);
     return this.tx(() => this._addEntry(projectId, opts));
   }
 
@@ -187,7 +196,7 @@ export class Store {
 
   setStatus(projectId, status) {
     if (!['open', 'done'].includes(status)) throw new Error('Status must be open or done.');
-    if (!this.project(projectId)) throw new Error(`No project with id ${projectId}.`);
+    if (!this.project(projectId)) throw new Error(`No project #${projectId}.`);
     this.tx(() => {
       this.db.prepare('UPDATE projects SET status = ?, updated_at = ? WHERE id = ?').run(status, now(), projectId);
       if (status === 'done') {
@@ -225,6 +234,8 @@ export class Store {
       const hits = new Set(this.db.prepare(`
         SELECT id FROM projects WHERE title LIKE ? ESCAPE '\\'
         UNION SELECT project_id FROM entries WHERE body LIKE ? ESCAPE '\\'`).all(like, like).map((r) => r.id));
+      const num = q.trim().match(/^#?(\d+)$/); // "#12" or "12" finds project 12
+      if (num) hits.add(Number(num[1]));
       projects = projects.filter((p) => hits.has(p.id));
     }
     const lastStmt = this.db.prepare('SELECT * FROM entries WHERE project_id = ? ORDER BY id DESC LIMIT 1');

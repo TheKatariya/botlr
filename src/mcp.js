@@ -11,6 +11,7 @@ How to work with it:
 3. When you have done the work, call post_update. That hands the turn back to the user. Set still_working=true for a progress note that should keep the item assigned to you.
 4. Keep updates short: 1-5 plain bullets of what you did and what you need. Put long output somewhere else and pass its URL as link.
 5. To hand a next step to another bot, put its name in assign_to (or write @Name in the text).
+6. Every project has a number, shown to the user as #12. When the user mentions "#12" or "project 12", that is project_id 12. Quote the number back when you create or update a project.
 Never mark a project done unless the user asked you to.`;
 
 const text = (obj) => ({ content: [{ type: 'text', text: typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2) }] });
@@ -18,6 +19,11 @@ const fail = (e) => ({ isError: true, content: [{ type: 'text', text: e.message 
 const wrap = (fn) => async (args) => { try { return await fn(args); } catch (e) { return fail(e); } };
 
 const botName = z.string().min(1).max(40).describe('Your bot name. Reuse the same name every time (see list_bots).');
+// Accepts 12, "12" or "#12": the user refers to projects by their #number.
+const projectId = z.preprocess(
+  (v) => (typeof v === 'string' && /^\s*#?\d+\s*$/.test(v) ? Number(v.replace(/[#\s]/g, '')) : v),
+  z.number().int().positive(),
+).describe('The project number, e.g. 12 for #12.');
 const platform = z.string().max(60).optional().describe('Where you run, e.g. "Claude Code on Mac", "xAI API". Only used the first time.');
 
 export function buildMcp(store) {
@@ -59,13 +65,13 @@ export function buildMcp(store) {
   server.registerTool('get_project', {
     title: 'Read a project',
     description: 'The full thread of one project: every note, who wrote it, and who is assigned.',
-    inputSchema: { project_id: z.number().int().describe('The project id.') },
+    inputSchema: { project_id: projectId },
     annotations: { readOnlyHint: true },
   }, wrap(async ({ project_id }) => {
     const t = store.thread(project_id);
-    if (!t) throw new Error(`No project with id ${project_id}.`);
+    if (!t) throw new Error(`No project #${project_id}.`);
     return text({
-      id: t.id, title: t.title, status: t.status, turn: t.turn, waiting_on: t.open.map((b) => b.name),
+      id: t.id, ref: `#${t.id}`, title: t.title, status: t.status, turn: t.turn, waiting_on: t.open.map((b) => b.name),
       thread: t.entries.map((e) => ({
         from: e.author.name, kind: e.kind, at: e.createdAt, text: e.body,
         ...(e.link ? { link: e.link } : {}), ...(e.assigned.length ? { assigned: e.assigned } : {}),
@@ -85,7 +91,7 @@ export function buildMcp(store) {
     },
   }, wrap(async ({ bot, platform: pf, title, note, link, assign_to = [] }) => {
     const r = store.createProject({ title, body: note, link, botName: bot, platform: pf, assignTo: assign_to });
-    return text({ project_id: r.project.id, assigned: r.entry.assigned });
+    return text({ project_id: r.project.id, ref: `#${r.project.id}`, assigned: r.entry.assigned });
   }));
 
   server.registerTool('post_update', {
@@ -93,7 +99,7 @@ export function buildMcp(store) {
     description: 'Add your note to a project. By default this closes what was assigned to you there and hands the turn back to the user.',
     inputSchema: {
       bot: botName, platform,
-      project_id: z.number().int(),
+      project_id: projectId,
       text: z.string().min(1).max(4000).describe('1-5 short bullets: what you did, what you found, what you need.'),
       kind: z.enum(['update', 'output', 'question']).optional().describe('update (default), output (a deliverable, pass link), or question for the user.'),
       link: z.string().url().optional().describe('Where the full output lives.'),
@@ -109,9 +115,9 @@ export function buildMcp(store) {
   server.registerTool('set_project_status', {
     title: 'Open or close a project',
     description: 'Mark a project done, or reopen it. Only when the user asked for it.',
-    inputSchema: { project_id: z.number().int(), status: z.enum(['open', 'done']) },
+    inputSchema: { project_id: projectId, status: z.enum(['open', 'done']) },
     annotations: { idempotentHint: true },
-  }, wrap(async ({ project_id, status }) => { store.setStatus(project_id, status); return text(`Project ${project_id} is now ${status}.`); }));
+  }, wrap(async ({ project_id, status }) => { store.setStatus(project_id, status); return text(`Project #${project_id} is now ${status}.`); }));
 
   return server;
 }

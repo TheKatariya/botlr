@@ -56,7 +56,10 @@ The web app and its `/api` have **no login**. Botlr is meant to sit on a private
 - `setup-vm.sh`: run on the VM. It installs Docker, Tailscale and the QEMU guest agent, creates `.env` with a random token, builds and starts the container, and schedules a nightly SQLite backup (14 days kept, in `backups/`).
 - `backup.sh`: the backup itself. It uses `VACUUM INTO`, so it is safe while the app is running.
 
-To update after a code change: copy the files to the server, then run `docker compose up -d --build`.
+- `install-autodeploy.sh`: run once on the VM, from a git clone of this repo. It installs a systemd timer that runs `autodeploy.sh` every 2 minutes.
+- `autodeploy.sh`: if `origin/main` has new commits, checks them out, rebuilds the container and checks `/healthz`. The server pulls, so it needs no inbound access and no GitHub secrets. That suits a LAN-only box better than a self-hosted Actions runner, which would run code from anyone's pull request on a public repo.
+
+To update after a code change: push to `main`. The server picks it up within about 2 minutes. Logs: `journalctl -u botlr-autodeploy`.
 
 ## Code layout
 

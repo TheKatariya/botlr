@@ -119,6 +119,8 @@ I track work I hand to AI agents in Botlr, available to you as the `botlr` MCP s
 | `post_update(bot, project_id, text, kind?, link?, assign_to?, still_working?, platform?)` | Adds a note. Closes the bot's own open assignment on that project unless `still_working` is true. |
 | `set_project_status(project_id, status)` | `done` or `open`. Only when the human asks. |
 
+Every project has a number, shown in the app as `#12`. `project_id` takes `12` or `"#12"`, so a bot can pass along whatever the human typed. Numbers are never reused, even after a project is deleted.
+
 ## How the turn works
 
 - A note from the human with `@Name` (or a bot's `assign_to`) opens an assignment for that bot. A one-word `@Name` nobody has used yet creates a new bot.
