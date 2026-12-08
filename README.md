@@ -50,14 +50,29 @@ The web app and its `/api` have **no login**. Botlr is meant to sit on a private
 
 ## Deploying on a home server
 
-`deploy/` holds what one real setup used:
+The server runs from a git clone of this repo, so updating is a pull and a rebuild.
+
+**First install**, on a fresh Ubuntu VM:
+
+```sh
+git clone https://github.com/TheKatariya/botlr.git ~/botlr
+BOTLR_OWNER=Sam ~/botlr/deploy/setup-vm.sh
+```
+
+**Each update:** push to `main`, then run this on the server (or over ssh):
+
+```sh
+~/botlr/deploy/update.sh
+```
+
+It fetches `main`. If there's a new commit it checks it out, rebuilds the container and waits for `/healthz`. If the server is already current it does nothing. `data/`, `backups/` and `.env` are never touched. To undo a bad change, `git revert` it, push, and run `update.sh` again.
+
+What's in `deploy/`:
 
 - `proxmox-create-vm.sh`: makes an Ubuntu 26.04 VM (2 vCPU, 2 GB RAM, 20 GB) from the cloud image, on a Proxmox node.
-- `setup-vm.sh`: run on the VM. It installs Docker, Tailscale and the QEMU guest agent, creates `.env` with a random token, builds and starts the container, and schedules a nightly SQLite backup (14 days kept, in `backups/`).
+- `setup-vm.sh`: run once on the VM. It installs Docker, Tailscale and the QEMU guest agent, creates `.env` with a random token, builds and starts the container, and schedules a nightly SQLite backup (14 days kept, in `backups/`).
+- `update.sh`: the update step above.
 - `backup.sh`: the backup itself. It uses `VACUUM INTO`, so it is safe while the app is running.
-- `update.sh`: run on the server after pushing. If `origin/main` has new commits, it checks them out, rebuilds the container and checks `/healthz`. It expects the server's copy to be a git clone of this repo.
-
-To update after a code change: push to `main`, then run `deploy/update.sh` on the server.
 
 ## Code layout
 
