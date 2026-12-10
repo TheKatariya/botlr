@@ -92,6 +92,9 @@ h2 { margin: 0; font-size: 17px; font-weight: 700; }
 .dhead { display: flex; align-items: center; gap: 10px; padding: 14px 12px 12px; }
 .round { width: 44px; height: 44px; flex-shrink: 0; border: 1px solid var(--line); background: var(--card); border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: center; color: var(--ink); font-size: 22px; text-decoration: none; }
+.done-btn { color: var(--done); }
+.done-btn[aria-pressed="true"] { background: var(--done); border-color: var(--done); color: #fff; }
+.done-btn:disabled { opacity: 0.6; }
 .dtitle { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .dtitle h1 { font-size: 19px; line-height: 1.25; }
 .num { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }

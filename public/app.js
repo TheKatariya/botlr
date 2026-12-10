@@ -156,7 +156,11 @@ function renderThread() {
       ${e.link ? `<a class="out" href="${esc(e.link)}" target="_blank" rel="noopener">View output</a>` : ''}
     </div></div>`).join('');
   if (atBottom || before !== t.entries.length) $('#thread').scrollTop = $('#thread').scrollHeight;
-  $('#toggleDone').textContent = t.status === 'done' ? 'Reopen project' : 'Mark done';
+  const done = t.status === 'done';
+  $('#toggleDone').textContent = done ? 'Reopen project' : 'Mark done';
+  $('#doneBtn').setAttribute('aria-pressed', String(done));
+  $('#doneBtn').setAttribute('aria-label', done ? 'Reopen project' : 'Mark done');
+  $('#doneBtn').title = done ? 'Reopen project' : 'Mark done';
 }
 
 function mentionButtons(el, textarea) {
@@ -285,13 +289,21 @@ $('#menuForm').addEventListener('submit', async (e) => {
   try { await api(`/api/projects/${S.projectId}`, { method: 'PATCH', body: { title: e.target.title.value } }); $('#menuSheet').hidden = true; refresh(); }
   catch (err) { toast(err.message); }
 });
-$('#toggleDone').addEventListener('click', async () => {
-  const status = S.thread?.status === 'done' ? 'open' : 'done';
-  await api(`/api/projects/${S.projectId}/status`, { method: 'POST', body: { status } });
-  $('#menuSheet').hidden = true;
-  toast(status === 'done' ? 'Marked done' : 'Reopened');
-  refresh();
-});
+async function toggleDone() {
+  if (!S.thread) return;
+  const status = S.thread.status === 'done' ? 'open' : 'done';
+  const btn = $('#doneBtn');
+  btn.disabled = true;
+  try {
+    await api(`/api/projects/${S.projectId}/status`, { method: 'POST', body: { status } });
+    $('#menuSheet').hidden = true;
+    toast(status === 'done' ? 'Marked done' : 'Reopened');
+    await refresh();
+  } catch (err) { toast(err.message); }
+  finally { btn.disabled = false; }
+}
+$('#toggleDone').addEventListener('click', toggleDone);
+$('#doneBtn').addEventListener('click', toggleDone);
 $('#deleteBtn').addEventListener('click', async (e) => {
   const b = e.currentTarget;
   if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again to delete for good'; return; }
